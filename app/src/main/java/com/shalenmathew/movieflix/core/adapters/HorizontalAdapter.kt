@@ -67,7 +67,7 @@ class HorizontalAdapter(
                 }
 
                 itemListPoster.setOnClickListener(){
-                    if(isNetworkAvailable(context)){
+                    if(isNetworkAvailable(context) || com.shalenmathew.movieflix.core.utils.PlaceholderMovies.isPlaceholderPath(item.posterPath)){
                         onPosterClick?.invoke(item)
                     }else{
                         showToast(context, context.getString(R.string.msg_check_internet))

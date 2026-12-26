@@ -6,10 +6,8 @@ pluginManagement {
     }
 }
 
-// Configure JVM toolchain repositories for auto-provisioning
-plugins {
-    id("org.gradle.toolchains.foojay-resolver-convention") version "0.8.0"
-}
+// JDK 21 is pre-installed in this environment; foojay-resolver-convention 0.8.0 is incompatible with Gradle 9.5.0
+
 
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
@@ -20,5 +18,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "MovieFlix"
+rootProject.name = "Buddu Films"
 include(":app")

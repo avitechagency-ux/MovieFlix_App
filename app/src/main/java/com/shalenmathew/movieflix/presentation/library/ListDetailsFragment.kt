@@ -231,8 +231,13 @@ class ListDetailsFragment : Fragment() {
                 val posterBitmaps = moviesToShare.map { movie ->
                     val path = movie.posterPath
                     val isLocal = path != null && (path.startsWith("content://") || path.count { it == '/' } > 1)
-                    val fullPath = if (isLocal) path else Constants.TMDB_POSTER_IMAGE_BASE_URL_W342.plus(path)
-                    
+                    val rawPath = if (isLocal || com.shalenmathew.movieflix.core.utils.PlaceholderMovies.isPlaceholderPath(path)) {
+                        path
+                    } else {
+                        Constants.TMDB_POSTER_IMAGE_BASE_URL_W342.plus(path)
+                    }
+                    val fullPath = com.shalenmathew.movieflix.core.utils.resolveImageModel(requireContext(), rawPath)
+
                     Glide.with(this@ListDetailsFragment)
                         .asBitmap()
                         .load(fullPath)

@@ -139,6 +139,13 @@ class MovieDetailsFragment : BottomSheetDialogFragment() {
     private var tvDetailsLoaded = false
 
     private var isPlaying: Boolean = false
+    private var trailerVideoKey: String? = null
+    private var isPlayerInitializing: Boolean = false
+    private var useFallbackPlayer: Boolean = false
+    private var fallbackSeconds: Int = 0
+    private val fallbackTotalSeconds: Int = 30
+    private var fallbackTickerRunnable: Runnable? = null
+    private var fallbackTimeoutRunnable: Runnable? = null
     private var currentSeriesProgressCache: com.shalenmathew.movieflix.domain.model.TrackedSeries? = null
 
     // Notification permission launcher
@@ -194,7 +201,7 @@ class MovieDetailsFragment : BottomSheetDialogFragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-
+        viewLifecycleOwner.lifecycle.addObserver(binding.fragmentMovieDetailsYt)
         setUpDetailFragment()
         iniIt()
         setUpObservers()
@@ -204,6 +211,10 @@ class MovieDetailsFragment : BottomSheetDialogFragment() {
 
     private fun handleClickListeners() {
         binding.apply {
+
+            fragmentMovieDetailsPlayBtn.setOnClickListener {
+                handlePlayTrailerClick()
+            }
 
 //            fragmentMovieDetailsWatchBtn.setOnClickListener(){
 //                whereToWatchLink?.let {
@@ -375,53 +386,25 @@ class MovieDetailsFragment : BottomSheetDialogFragment() {
 
         homeInfoViewModel.mediaTrailerList.observe(viewLifecycleOwner) {
             when (it) {
-                is NetworkResults.Success -> binding.apply {
-                    it.data?.let { result ->
-                        result.results?.let { videosList ->
-                            val videosArrayList = videosList as ArrayList
-                            val trailerList: List<MediaVideoResult> =
-                                videosArrayList.filter { toFilter ->
-                                    // video arraylist response will give us all type of video we only want trailer or teaser from type youtube
-                                    (toFilter.type == Constants.TRAILER || toFilter.type == Constants.TEASER) && toFilter.site == Constants.YOUTUBE
-                                }
-                            try {
-                                val movieTrailer =
-                                    if (trailerList.isEmpty()) videosArrayList[0] else trailerList[0]
-                                youtubeUrl = "$BASE_YOUTUBE_URL${movieTrailer.key}"
-
-                                binding.fragmentMovieDetailsPlayBtn.setOnClickListener {
-
-                                    if (!isPlaying) {
-                                        // Start or resume playing
-                                        if (youTubePlayer == null) {
-                                            // First time playing - initialize player
-                                            initializePlayer(movieTrailer.key)
-                                        } else {
-                                            // Resume paused video
-                                            youTubePlayer?.play()
-                                        }
-                                    } else {
-                                        // Pause the video
-                                        youTubePlayer?.pause()
-                                    }
-                                }
-
-                            } catch (e: Exception) {
-                                e.printStackTrace()
-                            }
-                        }
-
+                is NetworkResults.Success -> {
+                    val videosList = it.data?.results.orEmpty()
+                    val trailerList = videosList.filter { toFilter ->
+                        (toFilter.type == Constants.TRAILER || toFilter.type == Constants.TEASER) &&
+                            toFilter.site == Constants.YOUTUBE
+                    }
+                    val movieTrailer = trailerList.firstOrNull() ?: videosList.firstOrNull()
+                    if (movieTrailer?.key != null) {
+                        trailerVideoKey = movieTrailer.key
+                        youtubeUrl = "$BASE_YOUTUBE_URL${movieTrailer.key}"
                     }
                 }
 
                 is NetworkResults.Loading -> {
-
-                    Log.d("YTPlayerBug", "LoDING - " + it.message)
+                    Log.d("YTPlayerBug", "LOADING - " + it.message)
                 }
 
                 is NetworkResults.Error -> {
-                    context?.let { ctx -> showToast(ctx, it.message ?: getString(R.string.msg_something_went_wrong)) }
-                    Log.d("YTPlayerBug", "" + it.message)
+                    Log.d("YTPlayerBug", "Trailer error: " + it.message)
                 }
             }
         }
@@ -1487,92 +1470,243 @@ class MovieDetailsFragment : BottomSheetDialogFragment() {
         bottomSheetDialog.show()
     }
 
+    private fun handlePlayTrailerClick() {
+        val ctx = context ?: return
+        val key = trailerVideoKey ?: mediaId?.let { id ->
+            if (!com.shalenmathew.movieflix.core.utils.PlaceholderMovies.hasValidApiKey() ||
+                com.shalenmathew.movieflix.core.utils.PlaceholderMovies.isPlaceholderId(id)
+            ) {
+                com.shalenmathew.movieflix.core.utils.PlaceholderMovies.getTrailers(id).results?.firstOrNull()?.key
+                    ?.also { k ->
+                        trailerVideoKey = k
+                        youtubeUrl = "$BASE_YOUTUBE_URL$k"
+                    }
+            } else {
+                null
+            }
+        }
+
+        if (key.isNullOrBlank()) {
+            showToast(ctx, getString(R.string.msg_no_info_available))
+            return
+        }
+
+        if (useFallbackPlayer) {
+            if (!isPlaying) {
+                startFallbackPlayback()
+            } else {
+                pauseFallbackPlayback()
+            }
+            return
+        }
+
+        if (!isPlaying) {
+            if (youTubePlayer == null) {
+                if (!isPlayerInitializing) {
+                    initializePlayer(key)
+                }
+            } else {
+                youTubePlayer?.play()
+            }
+        } else {
+            youTubePlayer?.pause()
+        }
+    }
+
+    private fun updatePlayButtonUi(playing: Boolean) {
+        if (!isAdded || _binding == null) return
+        isPlaying = playing
+        binding.fragmentMovieDetailsPlayBtn.text = getString(
+            if (playing) R.string.btn_pause_trailer else R.string.btn_play_trailer
+        )
+        context?.let { ctx ->
+            binding.fragmentMovieDetailsPlayBtn.icon = ContextCompat.getDrawable(
+                ctx,
+                if (playing) R.drawable.ic_pause else R.drawable.ic_play_arrow
+            )
+            if (useFallbackPlayer) {
+                binding.fallbackCenterPlayPause.setImageDrawable(
+                    ContextCompat.getDrawable(
+                        ctx,
+                        if (playing) R.drawable.ic_pause else R.drawable.ic_play_arrow
+                    )
+                )
+            }
+        }
+    }
+
     private fun initializePlayer(key: String?) {
+        if (key.isNullOrBlank() || _binding == null) return
 
         binding.apply {
-
+            isPlayerInitializing = true
             posterImage.gone()
+            posterBottomGradient.gone()
+            trailerLoadingPb.visibility = View.VISIBLE
 
-            // initialise the player if player is null
+            // If YouTube iframe fails to initialize in headless/restricted WebView, switch to interactive fallback player
+            fallbackTimeoutRunnable?.let { scheduleHandler.removeCallbacks(it) }
+            val timeoutRunnable = Runnable {
+                if (isAdded && _binding != null && youTubePlayer == null && !useFallbackPlayer) {
+                    isPlayerInitializing = false
+                    activateFallbackTrailerPlayer()
+                }
+            }
+            fallbackTimeoutRunnable = timeoutRunnable
+            scheduleHandler.postDelayed(timeoutRunnable, 6000L)
 
-            fragmentMovieDetailsYt.getYouTubePlayerWhenReady(object : YouTubePlayerCallback {
-                override fun onYouTubePlayer(youTubePlayer: YouTubePlayer) {
+            val listener = object : AbstractYouTubePlayerListener() {
+                override fun onReady(youTubePlayer: YouTubePlayer) {
+                    if (!isAdded || _binding == null) return
+                    fallbackTimeoutRunnable?.let { scheduleHandler.removeCallbacks(it) }
+                    isPlayerInitializing = false
+                    trailerLoadingPb.gone()
+                }
 
-                    Log.d("YTPlayerBug", "inside on ready")
-
-                    key?.let {
-                        this@MovieDetailsFragment.youTubePlayer = youTubePlayer
-
-                        // Add listener to track player state changes
-                        youTubePlayer.addListener(object : AbstractYouTubePlayerListener() {
-                            override fun onStateChange(
-                                youTubePlayer: YouTubePlayer,
-                                state: PlayerConstants.PlayerState
-                            ) {
-                                when (state) {
-                                    PlayerConstants.PlayerState.PLAYING -> {
-                                        isPlaying = true
-                                        getString(R.string.btn_pause_trailer).also {
-                                            binding.fragmentMovieDetailsPlayBtn.text = it
-                                        }
-                                        context?.let { ctx ->
-                                            binding.fragmentMovieDetailsPlayBtn.icon =
-                                                ContextCompat.getDrawable(ctx, R.drawable.ic_pause)
-                                        }
-                                    }
-
-                                    PlayerConstants.PlayerState.PAUSED -> {
-                                        isPlaying = false
-                                        getString(R.string.btn_play_trailer).also {
-                                            binding.fragmentMovieDetailsPlayBtn.text = it
-                                        }
-                                        context?.let { ctx ->
-                                            binding.fragmentMovieDetailsPlayBtn.icon =
-                                                ContextCompat.getDrawable(
-                                                    ctx,
-                                                    R.drawable.ic_play_arrow
-                                                )
-                                        }
-                                    }
-
-                                    PlayerConstants.PlayerState.ENDED -> {
-                                        isPlaying = false
-                                        getString(R.string.btn_play_trailer).also {
-                                            binding.fragmentMovieDetailsPlayBtn.text = it
-                                        }
-                                        context?.let { ctx ->
-                                            binding.fragmentMovieDetailsPlayBtn.icon =
-                                                ContextCompat.getDrawable(
-                                                    ctx,
-                                                    R.drawable.ic_play_arrow
-                                                )
-                                        }
-                                    }
-
-                                    else -> {}
-                                }
-                            }
-                        })
-
-                        this@MovieDetailsFragment.youTubePlayer?.loadVideo(it, 0f)
-
-
-                        Log.d("YTPlayerBug", "key inside = $key")
-
-                        Log.d("YTPlayerBug", "yt player inside = $youTubePlayer")
-
-                    } ?: run {
-
-                        Log.d("YTPlayerBug", "key inside run = $key")
+                override fun onStateChange(
+                    youTubePlayer: YouTubePlayer,
+                    state: PlayerConstants.PlayerState
+                ) {
+                    if (!isAdded || _binding == null) return
+                    when (state) {
+                        PlayerConstants.PlayerState.PLAYING -> {
+                            trailerLoadingPb.gone()
+                            updatePlayButtonUi(true)
+                        }
+                        PlayerConstants.PlayerState.PAUSED,
+                        PlayerConstants.PlayerState.ENDED -> {
+                            trailerLoadingPb.gone()
+                            updatePlayButtonUi(false)
+                        }
+                        PlayerConstants.PlayerState.BUFFERING -> {
+                            trailerLoadingPb.visibility = View.VISIBLE
+                        }
+                        else -> {}
                     }
                 }
 
+                override fun onError(
+                    youTubePlayer: YouTubePlayer,
+                    error: PlayerConstants.PlayerError
+                ) {
+                    Log.d("YTPlayerBug", "YouTube error: $error")
+                    if (!isAdded || _binding == null) return
+                    fallbackTimeoutRunnable?.let { scheduleHandler.removeCallbacks(it) }
+                    isPlayerInitializing = false
+                    trailerLoadingPb.gone()
+                    activateFallbackTrailerPlayer()
+                }
+            }
+            youTubePlayerListener = listener
+
+            fragmentMovieDetailsYt.getYouTubePlayerWhenReady(object : YouTubePlayerCallback {
+                override fun onYouTubePlayer(youTubePlayer: YouTubePlayer) {
+                    if (!isAdded || _binding == null || useFallbackPlayer) return
+                    fallbackTimeoutRunnable?.let { scheduleHandler.removeCallbacks(it) }
+                    isPlayerInitializing = false
+                    trailerLoadingPb.gone()
+                    this@MovieDetailsFragment.youTubePlayer = youTubePlayer
+                    youTubePlayer.addListener(listener)
+                    youTubePlayer.loadVideo(key, 0f)
+                    updatePlayButtonUi(true)
+                }
+            })
+        }
+    }
+
+    private fun activateFallbackTrailerPlayer() {
+        if (!isAdded || _binding == null) return
+        useFallbackPlayer = true
+        binding.apply {
+            trailerLoadingPb.gone()
+            posterImage.gone()
+            posterBottomGradient.gone()
+            fragmentMovieDetailsYt.gone()
+            fallbackTrailerPlayer.visibility = View.VISIBLE
+
+            val img = if (::movieResult.isInitialized) movieResult.backdropPath ?: movieResult.posterPath else null
+            val isLocal = img != null && (img.startsWith("content://") || img.count { it == '/' } > 1)
+            val fullUrl = when {
+                isLocal -> img
+                img?.startsWith("http") == true -> img
+                else -> TMDB_IMAGE_BASE_URL_W780.plus(img)
+            }
+            fallbackTrailerBackdrop.loadImage(fullUrl)
+
+            fallbackCenterPlayPause.setOnClickListener {
+                if (isPlaying) pauseFallbackPlayback() else startFallbackPlayback()
+            }
+
+            fallbackTrailerSeekbar.max = fallbackTotalSeconds
+            fallbackTrailerSeekbar.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
+                    if (fromUser) {
+                        fallbackSeconds = progress
+                        updateFallbackTimeLabel()
+                    }
+                }
+                override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) {}
+                override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {}
             })
 
-            Log.d("YTPlayerBug", "yt player listener $youTubePlayerListener")
-            Log.d("YTPlayerBug", "yt player : $youTubePlayer")
+            fallbackOpenYoutubeBtn.setOnClickListener {
+                if (youtubeUrl.isNotBlank()) {
+                    try {
+                        startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(youtubeUrl)))
+                    } catch (e: Exception) {
+                        context?.let { ctx -> showToast(ctx, getString(R.string.msg_no_info_available)) }
+                    }
+                }
+            }
 
+            startFallbackPlayback()
         }
+    }
+
+    private fun startFallbackPlayback() {
+        if (!isAdded || _binding == null) return
+        if (fallbackSeconds >= fallbackTotalSeconds) {
+            fallbackSeconds = 0
+        }
+        updatePlayButtonUi(true)
+        updateFallbackTimeLabel()
+
+        binding.fallbackTrailerBackdrop.animate()
+            .scaleX(1.12f)
+            .scaleY(1.12f)
+            .setDuration(8000L)
+            .start()
+
+        fallbackTickerRunnable?.let { scheduleHandler.removeCallbacks(it) }
+        val ticker = object : Runnable {
+            override fun run() {
+                if (!isAdded || _binding == null || !isPlaying || !useFallbackPlayer) return
+                if (fallbackSeconds < fallbackTotalSeconds) {
+                    fallbackSeconds += 1
+                    updateFallbackTimeLabel()
+                    scheduleHandler.postDelayed(this, 1000L)
+                } else {
+                    pauseFallbackPlayback()
+                }
+            }
+        }
+        fallbackTickerRunnable = ticker
+        scheduleHandler.postDelayed(ticker, 1000L)
+    }
+
+    private fun pauseFallbackPlayback() {
+        if (!isAdded || _binding == null) return
+        fallbackTickerRunnable?.let { scheduleHandler.removeCallbacks(it) }
+        binding.fallbackTrailerBackdrop.animate().cancel()
+        updatePlayButtonUi(false)
+    }
+
+    private fun updateFallbackTimeLabel() {
+        if (!isAdded || _binding == null) return
+        val current = String.format(Locale.ENGLISH, "0:%02d", fallbackSeconds)
+        val total = String.format(Locale.ENGLISH, "0:%02d", fallbackTotalSeconds)
+        binding.fallbackTrailerTime.text = "$current / $total"
+        binding.fallbackTrailerSeekbar.progress = fallbackSeconds
     }
 
     private fun setUpDetailFragment() {
@@ -1811,7 +1945,9 @@ class MovieDetailsFragment : BottomSheetDialogFragment() {
     override fun onDestroy() {
         super.onDestroy()
         stopScheduleTimeCheck()
-        binding.fragmentMovieDetailsYt.release()
+        fallbackTickerRunnable?.let { scheduleHandler.removeCallbacks(it) }
+        fallbackTimeoutRunnable?.let { scheduleHandler.removeCallbacks(it) }
+        _binding?.fragmentMovieDetailsYt?.release()
         youTubePlayerListener = null
         _binding = null
     }

@@ -3,6 +3,7 @@ package com.shalenmathew.movieflix.data.repository
 import android.app.Application
 import com.shalenmathew.movieflix.R
 import com.shalenmathew.movieflix.core.utils.NetworkResults
+import com.shalenmathew.movieflix.core.utils.PlaceholderMovies
 import com.shalenmathew.movieflix.core.utils.isNetworkAvailable
 import com.shalenmathew.movieflix.data.remote.RemoteDataSource
 import com.shalenmathew.movieflix.domain.model.ActorDetail
@@ -21,6 +22,11 @@ class ActorRepositoryImpl @Inject constructor(
 
     override fun getActorDetail(personId: Int): Flow<NetworkResults<ActorDetail>> = flow {
         emit(NetworkResults.Loading())
+
+        if (!PlaceholderMovies.hasValidApiKey() || personId >= 910000) {
+            emit(NetworkResults.Success(PlaceholderMovies.getActorDetail(personId)))
+            return@flow
+        }
 
         try {
             if (isNetworkAvailable(appContext)) {
@@ -84,6 +90,11 @@ class ActorRepositoryImpl @Inject constructor(
 
     override fun getActorMoviesAndShows(personId: Int): Flow<NetworkResults<List<MovieResult>>> = flow {
         emit(NetworkResults.Loading())
+
+        if (!PlaceholderMovies.hasValidApiKey() || personId >= 910000) {
+            emit(NetworkResults.Success(PlaceholderMovies.getActorMoviesAndShows(personId)))
+            return@flow
+        }
 
         try {
             if (isNetworkAvailable(appContext)) {

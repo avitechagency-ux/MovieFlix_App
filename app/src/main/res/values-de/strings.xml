@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">MovieFlix</string>
+    <string name="app_name">Buddu Films</string>
     <string name="app_terms">Durch Fortfahren bestätigen Sie, dass Sie über 18 Jahre alt sind und der Datenschutzrichtlinie und den Nutzungsbedingungen zustimmen.</string>
     <string name="personal_note">Persönliche Notiz 📍</string>
     <string name="click_to_add_your_personal_note">Klicken, um Ihre persönliche Notiz hinzuzufügen</string>
@@ -89,7 +89,7 @@
     <string name="watch_list">Watchlist</string>
     <string name="coming_soon">Demnächst</string>
     <string name="no_custom_lists_yet">Noch keine benutzerdefinierten Listen.</string>
-    <string name="made_by_shalen_mathew">Mit ❤️ gemacht von Shalen Mathew</string>
+    <string name="made_by_shalen_mathew">Gemacht von Ngobya Willy</string>
     <string name="create_new_list">Neue Liste erstellen</string>
     <string name="list_name">Listenname</string>
     <string name="description_optional">Beschreibung (optional)</string>

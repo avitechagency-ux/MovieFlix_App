@@ -5,6 +5,7 @@ import android.content.Context
 import com.shalenmathew.movieflix.R
 import com.shalenmathew.movieflix.core.utils.Constants
 import com.shalenmathew.movieflix.core.utils.NetworkResults
+import com.shalenmathew.movieflix.core.utils.PlaceholderMovies
 import com.shalenmathew.movieflix.core.utils.isNetworkAvailable
 import com.shalenmathew.movieflix.data.local_storage.LocalDataSource
 import com.shalenmathew.movieflix.data.local_storage.entity.HomeFeedEntity
@@ -39,6 +40,11 @@ class MovieDetailsRepositoryImpl(
     override fun getHomeFeedData(): Flow<NetworkResults<HomeFeedData>> = flow{
 
         emit(NetworkResults.Loading())
+
+        if (!PlaceholderMovies.hasValidApiKey()) {
+            emit(NetworkResults.Success(PlaceholderMovies.getHomeFeedData()))
+            return@flow
+        }
 
         try {
             if (networkChecker(appContext)){
@@ -106,16 +112,24 @@ class MovieDetailsRepositoryImpl(
                         wholeMoviesList.add(HomeFeedResponse(Constants.ANIME_SERIES, it)) 
                     }
 
-                    localDataSource.deleteAllHomeFeedData() 
-                    localDataSource.insertHomeFeedData(HomeFeedEntity(
-                        bannerMovies = movieBannerOnHomeList.body()?.results ?: emptyList(),
-                        homeFeedResponseList = wholeMoviesList))
+                    val bannerResults = movieBannerOnHomeList.body()?.results.orEmpty()
+                    if (wholeMoviesList.isNotEmpty() || bannerResults.isNotEmpty()) {
+                        localDataSource.deleteAllHomeFeedData()
+                        localDataSource.insertHomeFeedData(HomeFeedEntity(
+                            bannerMovies = bannerResults,
+                            homeFeedResponseList = wholeMoviesList))
+                    }
                 }
 
             }
 
-            val data = localDataSource.readHomeFeedData().toHomeFeedData()
-            emit(NetworkResults.Success(data))
+            val cachedEntity = localDataSource.readHomeFeedData()
+            val data = cachedEntity?.toHomeFeedData()
+            if (data == null || (data.bannerMovie.isEmpty() && data.homeFeedResponseList.isEmpty())) {
+                emit(NetworkResults.Success(PlaceholderMovies.getHomeFeedData()))
+            } else {
+                emit(NetworkResults.Success(data))
+            }
 
         }catch (e:Exception){
             when(e){
@@ -135,10 +149,22 @@ class MovieDetailsRepositoryImpl(
 
         emit(NetworkResults.Loading())
 
+        if (!PlaceholderMovies.hasValidApiKey() || PlaceholderMovies.isPlaceholderId(movieId)) {
+            emit(NetworkResults.Success(PlaceholderMovies.getTrailers(movieId)))
+            return@flow
+        }
+
         try{
             if(isNetworkAvailable(appContext)){
                 val apiResponse = remoteDataSource.getMovieTrailer(movieId)
-                emit(NetworkResults.Success(apiResponse.body()?.toMovieVideoResultList()))
+                val body = apiResponse.body()?.toMovieVideoResultList()
+                if (body?.results.isNullOrEmpty()) {
+                    emit(NetworkResults.Success(PlaceholderMovies.getTrailers(movieId)))
+                } else {
+                    emit(NetworkResults.Success(body))
+                }
+            } else {
+                emit(NetworkResults.Success(PlaceholderMovies.getTrailers(movieId)))
             }
         }catch (e:Throwable){
 
@@ -156,10 +182,22 @@ class MovieDetailsRepositoryImpl(
 
         emit(NetworkResults.Loading())
 
+        if (!PlaceholderMovies.hasValidApiKey() || PlaceholderMovies.isPlaceholderId(tvId)) {
+            emit(NetworkResults.Success(PlaceholderMovies.getTrailers(tvId)))
+            return@flow
+        }
+
         try{
             if(isNetworkAvailable(appContext)){
                 val apiResponse = remoteDataSource.getTVTrailer(tvId)
-                emit(NetworkResults.Success(apiResponse.body()?.toMovieVideoResultList()))
+                val body = apiResponse.body()?.toMovieVideoResultList()
+                if (body?.results.isNullOrEmpty()) {
+                    emit(NetworkResults.Success(PlaceholderMovies.getTrailers(tvId)))
+                } else {
+                    emit(NetworkResults.Success(body))
+                }
+            } else {
+                emit(NetworkResults.Success(PlaceholderMovies.getTrailers(tvId)))
             }
         }catch (e:Throwable){
 
@@ -175,6 +213,10 @@ class MovieDetailsRepositoryImpl(
 
     override fun getRecommendation(movieId: Int): Flow<NetworkResults<MovieList>> = flow {
         emit(NetworkResults.Loading())
+        if (!PlaceholderMovies.hasValidApiKey()) {
+            emit(NetworkResults.Success(PlaceholderMovies.getRecommendations(movieId)))
+            return@flow
+        }
         try {
             if (networkChecker(appContext)){
 
@@ -196,6 +238,10 @@ class MovieDetailsRepositoryImpl(
     }
 
     override fun getWhereToWatchProvider(movieId: Int): Flow<NetworkResults<WatchProviders>> =flow{
+      if (!PlaceholderMovies.hasValidApiKey() || PlaceholderMovies.isPlaceholderId(movieId)) {
+          emit(NetworkResults.Success(PlaceholderMovies.getWatchProviders(movieId)))
+          return@flow
+      }
 
       try {
           if (networkChecker(appContext)){
@@ -215,6 +261,10 @@ class MovieDetailsRepositoryImpl(
     }
 
     override fun getTVWhereToWatchProvider(tvId: Int): Flow<NetworkResults<WatchProviders>> =flow{
+      if (!PlaceholderMovies.hasValidApiKey() || PlaceholderMovies.isPlaceholderId(tvId)) {
+          emit(NetworkResults.Success(PlaceholderMovies.getWatchProviders(tvId)))
+          return@flow
+      }
 
       try {
           if (networkChecker(appContext)){
@@ -235,6 +285,11 @@ class MovieDetailsRepositoryImpl(
 
     override fun loadMoreMoviesForCategory(categoryTitle: String, page: Int): Flow<NetworkResults<MovieList>> = flow {
         emit(NetworkResults.Loading())
+
+        if (!PlaceholderMovies.hasValidApiKey()) {
+            emit(NetworkResults.Success(MovieList(emptyList())))
+            return@flow
+        }
 
         try {
             if (networkChecker(appContext)) {
@@ -271,6 +326,10 @@ class MovieDetailsRepositoryImpl(
 
     override fun getMovieCast(movieId: Int): Flow<NetworkResults<List<CastMember>>> = flow {
         emit(NetworkResults.Loading())
+        if (!PlaceholderMovies.hasValidApiKey() || PlaceholderMovies.isPlaceholderId(movieId)) {
+            emit(NetworkResults.Success(PlaceholderMovies.getCast(movieId)))
+            return@flow
+        }
         try {
             if (networkChecker(appContext)) {
                 val castResponse = remoteDataSource.getMovieCast(movieId)
@@ -304,6 +363,10 @@ class MovieDetailsRepositoryImpl(
 
     override fun getTVCast(tvId: Int): Flow<NetworkResults<List<CastMember>>> = flow {
         emit(NetworkResults.Loading())
+        if (!PlaceholderMovies.hasValidApiKey() || PlaceholderMovies.isPlaceholderId(tvId)) {
+            emit(NetworkResults.Success(PlaceholderMovies.getCast(tvId)))
+            return@flow
+        }
         try {
             if (networkChecker(appContext)) {
                 val castResponse = remoteDataSource.getTVCast(tvId)
@@ -337,6 +400,10 @@ class MovieDetailsRepositoryImpl(
 
     override fun getMovieCrew(movieId: Int): Flow<NetworkResults<List<CrewMember>>> = flow {
         emit(NetworkResults.Loading())
+        if (!PlaceholderMovies.hasValidApiKey() || PlaceholderMovies.isPlaceholderId(movieId)) {
+            emit(NetworkResults.Success(PlaceholderMovies.getCrew(movieId)))
+            return@flow
+        }
         try {
             if (networkChecker(appContext)) {
                 val castResponse = remoteDataSource.getMovieCast(movieId)
@@ -373,6 +440,10 @@ class MovieDetailsRepositoryImpl(
 
     override fun getTVCrew(tvId: Int): Flow<NetworkResults<List<CrewMember>>> = flow {
         emit(NetworkResults.Loading())
+        if (!PlaceholderMovies.hasValidApiKey() || PlaceholderMovies.isPlaceholderId(tvId)) {
+            emit(NetworkResults.Success(PlaceholderMovies.getCrew(tvId)))
+            return@flow
+        }
         try {
             if (networkChecker(appContext)) {
                 val castResponse = remoteDataSource.getTVCast(tvId)
@@ -409,6 +480,10 @@ class MovieDetailsRepositoryImpl(
 
     override fun getTVDetail(tvId: Int): Flow<NetworkResults<com.shalenmathew.movieflix.domain.model.TVDetail>> = flow {
         emit(NetworkResults.Loading())
+        if (!PlaceholderMovies.hasValidApiKey() || PlaceholderMovies.isPlaceholderId(tvId)) {
+            emit(NetworkResults.Success(PlaceholderMovies.getTVDetail(tvId)))
+            return@flow
+        }
         try {
             if (networkChecker(appContext)) {
                 val tvDetailResponse = remoteDataSource.getTVDetail(tvId)
@@ -459,6 +534,10 @@ class MovieDetailsRepositoryImpl(
 
     override fun getTVSeason(tvId: Int, seasonNumber: Int): Flow<NetworkResults<com.shalenmathew.movieflix.domain.model.TVSeason>> = flow {
         emit(NetworkResults.Loading())
+        if (!PlaceholderMovies.hasValidApiKey() || PlaceholderMovies.isPlaceholderId(tvId)) {
+            emit(NetworkResults.Success(PlaceholderMovies.getTVSeason(tvId, seasonNumber)))
+            return@flow
+        }
         try {
             if (networkChecker(appContext)) {
                 val seasonResponse = remoteDataSource.getTVSeason(tvId, seasonNumber)
@@ -514,6 +593,10 @@ class MovieDetailsRepositoryImpl(
 
     override fun getMovieImages(movieId: Int, includeLanguages: String?): Flow<NetworkResults<com.shalenmathew.movieflix.data.model.TVImagesResponse>> = flow {
         emit(NetworkResults.Loading())
+        if (!PlaceholderMovies.hasValidApiKey() || PlaceholderMovies.isPlaceholderId(movieId)) {
+            emit(NetworkResults.Success(PlaceholderMovies.getImages(movieId)))
+            return@flow
+        }
         try {
             if (networkChecker(appContext)) {
                 // Combine mandatory languages (en, null) with the movie's original language
@@ -536,6 +619,10 @@ class MovieDetailsRepositoryImpl(
 
     override fun getTVImages(tvId: Int, includeLanguages: String?): Flow<NetworkResults<com.shalenmathew.movieflix.data.model.TVImagesResponse>> = flow {
         emit(NetworkResults.Loading())
+        if (!PlaceholderMovies.hasValidApiKey() || PlaceholderMovies.isPlaceholderId(tvId)) {
+            emit(NetworkResults.Success(PlaceholderMovies.getImages(tvId)))
+            return@flow
+        }
         try {
             if (networkChecker(appContext)) {
                 // Combine mandatory languages (en, null) with the series' original language
@@ -558,6 +645,11 @@ class MovieDetailsRepositoryImpl(
 
     override fun getMovieDetails(movieId: Int): Flow<NetworkResults<MovieResult>> = flow {
         emit(NetworkResults.Loading())
+        val placeholder = PlaceholderMovies.getMovieById(movieId)
+        if ((!PlaceholderMovies.hasValidApiKey() || PlaceholderMovies.isPlaceholderId(movieId)) && placeholder != null) {
+            emit(NetworkResults.Success(placeholder))
+            return@flow
+        }
         try {
             if (networkChecker(appContext)) {
                 val response = remoteDataSource.getMovieDetails(movieId)

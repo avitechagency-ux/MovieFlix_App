@@ -73,7 +73,7 @@ object NotificationHelper {
 
         val posterBitmap = moviePosterUrl?.let { loadImageFromUrl(it) }
 
-        val notificationTitle = customMessage ?: "MovieFlix Reminder"
+        val notificationTitle = customMessage ?: "Buddu Films Reminder"
         val notificationContent = "Reminder: $movieTitle"
 
         val notificationBuilder = NotificationCompat.Builder(context, CHANNEL_ID)

@@ -1,6 +1,3 @@
-import java.util.Properties
-
-
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -8,23 +5,10 @@ plugins {
     id("com.google.devtools.ksp")
     id ("kotlin-parcelize")
     id ("com.google.dagger.hilt.android")
+    id("com.google.android.libraries.mapsplatform.secrets-gradle-plugin")
 }
 
 android {
-
-
-
-    val movieApiKey = System.getenv("MOVIE_API_KEY")
-        ?: project.rootProject.file("local.properties").let { file ->
-            if (file.exists()) {
-                val properties = Properties()
-                properties.load(file.inputStream())
-                properties.getProperty("movieApiKey")
-            }else {
-                ""
-            }
-        } ?: ""
-
     namespace = "com.shalenmathew.movieflix"
     compileSdk = 36
 
@@ -46,16 +30,23 @@ android {
         includeInBundle = false
     }
 
+    signingConfigs {
+        create("debugConfig") {
+            storeFile = file("${rootDir}/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         release {
-            buildConfigField("String", "MOVIE_API_KEY", "\"$movieApiKey\"")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
 
         debug {
-
-            buildConfigField("String", "MOVIE_API_KEY", "\"$movieApiKey\"")
+            signingConfig = signingConfigs.getByName("debugConfig")
             applicationIdSuffix=".debug"
             isDebuggable = true
         }
@@ -66,7 +57,9 @@ android {
     }
 
     kotlin {
-        jvmToolchain(17)
+        compilerOptions {
+            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        }
     }
 
     kapt {
@@ -89,6 +82,11 @@ android {
         unitTests.isReturnDefaultValues = true
     }
 
+}
+
+secrets {
+    propertiesFileName = ".env"
+    defaultPropertiesFileName = ".env.example"
 }
 
 tasks.withType<Test> {

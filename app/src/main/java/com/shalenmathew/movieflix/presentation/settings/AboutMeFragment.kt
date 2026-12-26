@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import com.shalenmathew.movieflix.R
@@ -37,63 +38,58 @@ class AboutMeFragment : Fragment() {
     }
 
     private fun setupItems() {
-        // Portfolio
-        binding.itemPortfolio.itemSettingTitle.text = getString(R.string.portfolio)
-        binding.itemPortfolio.itemSettingIcon.setImageResource(R.drawable.ic_portfolio)
-        binding.itemPortfolio.root.setOnClickListener {
-            openUrl("https://shalenmathew.github.io/portfolio-website/")
+        // Website
+        binding.itemWebsite.itemSettingTitle.text = getString(R.string.website)
+        binding.itemWebsite.itemSettingIcon.setImageResource(R.drawable.ic_website)
+        binding.itemWebsite.root.setOnClickListener {
+            openUrl(WEBSITE_URL, getString(R.string.website))
         }
 
-        // Github
-        binding.itemGithub.itemSettingTitle.text = getString(R.string.github)
-        binding.itemGithub.itemSettingIcon.setImageResource(R.drawable.ic_github)
-        binding.itemGithub.root.setOnClickListener {
-            openUrl("https://github.com/shalenMathew")
+        // TikTok
+        binding.itemTiktok.itemSettingTitle.text = getString(R.string.tiktok)
+        binding.itemTiktok.itemSettingIcon.setImageResource(R.drawable.ic_tiktok)
+        binding.itemTiktok.root.setOnClickListener {
+            openUrl(TIKTOK_URL, getString(R.string.tiktok))
         }
 
-        // Twitter
-        binding.itemTwitter.itemSettingTitle.text = getString(R.string.twitter)
-        binding.itemTwitter.itemSettingIcon.setImageResource(R.drawable.ic_twitter)
-        binding.itemTwitter.root.setOnClickListener {
-            openUrl("https://x.com/shalenmathew")
-        }
-
-        // Discord
-        binding.itemDiscord.itemSettingTitle.text = getString(R.string.discord)
-        binding.itemDiscord.itemSettingIcon.setImageResource(R.drawable.ic_message)
-        binding.itemDiscord.root.setOnClickListener {
-            openUrl("https://discord.gg/sxRMDnrbRg")
-        }
-
-        // LinkedIn
-        binding.itemLinkedin.itemSettingTitle.text = getString(R.string.linkedin)
-        binding.itemLinkedin.itemSettingIcon.setImageResource(R.drawable.ic_ln)
-        binding.itemLinkedin.root.setOnClickListener {
-            openUrl("https://www.linkedin.com/in/shalen-mathew-3b566921b/")
-        }
-
-        // Youtube
-        binding.itemYoutube.itemSettingTitle.text = getString(R.string.youtube)
-        binding.itemYoutube.itemSettingIcon.setImageResource(R.drawable.ic_youtube)
-        binding.itemYoutube.root.setOnClickListener {
-            openUrl("https://www.youtube.com/@shalenmathew")
-        }
-
-        // LinkTree
-        binding.itemLinktree.itemSettingTitle.text = getString(R.string.linktree)
-        binding.itemLinktree.itemSettingIcon.setImageResource(R.drawable.ic_link)
-        binding.itemLinktree.root.setOnClickListener {
-            openUrl("https://linktr.ee/shalenmathew")
+        // WhatsApp
+        binding.itemWhatsapp.itemSettingTitle.text = getString(R.string.whatsapp)
+        binding.itemWhatsapp.itemSettingIcon.setImageResource(R.drawable.ic_whatsapp)
+        binding.itemWhatsapp.root.setOnClickListener {
+            openUrl(WHATSAPP_URL, getString(R.string.whatsapp))
         }
     }
 
-    private fun openUrl(url: String) {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-        startActivity(intent)
+    private fun openUrl(url: String, label: String) {
+        val ctx = context ?: return
+        if (url.isBlank()) {
+            Toast.makeText(
+                ctx,
+                getString(R.string.link_not_configured, label),
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+        try {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            startActivity(intent)
+        } catch (_: Exception) {
+            Toast.makeText(
+                ctx,
+                getString(R.string.link_not_configured, label),
+                Toast.LENGTH_SHORT
+            ).show()
+        }
     }
 
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+    }
+
+    companion object {
+        private const val WEBSITE_URL = ""
+        private const val TIKTOK_URL = ""
+        private const val WHATSAPP_URL = ""
     }
 }

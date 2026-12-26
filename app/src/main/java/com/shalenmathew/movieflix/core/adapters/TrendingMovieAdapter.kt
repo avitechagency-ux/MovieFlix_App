@@ -32,7 +32,7 @@ class TrendingMovieAdapter(
                 movieImage.loadImage(Constants.TMDB_IMAGE_BASE_URL_W500.plus(movie.backdropPath))
 
                 root.setOnClickListener(){
-                   if(isNetworkAvailable(context)){
+                   if(isNetworkAvailable(context) || com.shalenmathew.movieflix.core.utils.PlaceholderMovies.isPlaceholderPath(movie.backdropPath)){
                        onClick(movie)
                    }else{
                        Toast.makeText(context, context.getString(R.string.msg_check_internet), Toast.LENGTH_SHORT).show()

@@ -18,6 +18,10 @@ private val Context.userDatastore:DataStore<Preferences> by preferencesDataStore
 val IS_INTRO_COMPLETED = booleanPreferencesKey("IS_INTRO_COMPLETED")
 val LAST_SELECTED_LIBRARY_TAB = intPreferencesKey("LAST_SELECTED_LIBRARY_TAB")
 val SELECTED_LANGUAGE = stringPreferencesKey("SELECTED_LANGUAGE")
+val ACCOUNT_NAME = stringPreferencesKey("ACCOUNT_NAME")
+val ACCOUNT_EMAIL = stringPreferencesKey("ACCOUNT_EMAIL")
+val ACCOUNT_FAVORITE_GENRE = stringPreferencesKey("ACCOUNT_FAVORITE_GENRE")
+val ACCOUNT_REGION = stringPreferencesKey("ACCOUNT_REGION")
 
 object DataStoreReference{
 
@@ -51,5 +55,48 @@ object DataStoreReference{
 
     fun getSelectedLanguage(context: Context) = context.userDatastore.data.map {
         it[SELECTED_LANGUAGE] ?: "en-US"
+    }
+
+    fun getAccountName(context: Context) = context.userDatastore.data.map {
+        it[ACCOUNT_NAME] ?: ""
+    }
+
+    fun getAccountEmail(context: Context) = context.userDatastore.data.map {
+        it[ACCOUNT_EMAIL] ?: ""
+    }
+
+    fun getAccountFavoriteGenre(context: Context) = context.userDatastore.data.map {
+        it[ACCOUNT_FAVORITE_GENRE] ?: ""
+    }
+
+    fun getAccountRegion(context: Context) = context.userDatastore.data.map {
+        it[ACCOUNT_REGION] ?: "United States (US)"
+    }
+
+    suspend fun saveAccountProfile(
+        context: Context,
+        name: String,
+        email: String,
+        favoriteGenre: String
+    ) {
+        context.userDatastore.edit {
+            it[ACCOUNT_NAME] = name.trim()
+            it[ACCOUNT_EMAIL] = email.trim()
+            it[ACCOUNT_FAVORITE_GENRE] = favoriteGenre.trim()
+        }
+    }
+
+    suspend fun setAccountRegion(context: Context, region: String) {
+        context.userDatastore.edit {
+            it[ACCOUNT_REGION] = region
+        }
+    }
+
+    suspend fun resetAccountProfile(context: Context) {
+        context.userDatastore.edit {
+            it.remove(ACCOUNT_NAME)
+            it.remove(ACCOUNT_EMAIL)
+            it.remove(ACCOUNT_FAVORITE_GENRE)
+        }
     }
 }

@@ -3,6 +3,7 @@ package com.shalenmathew.movieflix.core.background
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.shalenmathew.movieflix.core.utils.PlaceholderMovies
 import com.shalenmathew.movieflix.data.local_storage.SeriesTrackingDao
 import com.shalenmathew.movieflix.data.local_storage.entity.EpisodeTrackingEntity
 import com.shalenmathew.movieflix.data.local_storage.entity.SeasonTrackingEntity
@@ -39,13 +40,18 @@ class SeriesTrackingWorker(
         val remote = entryPoint.remoteDataSource()
 
         try {
-            val response = remote.getTVDetail(seriesId)
-            if (!response.isSuccessful || response.body() == null) {
-                dao.updateSyncStatus(seriesId, "FAILED")
-                return@withContext Result.retry()
+            val usePlaceholder = !PlaceholderMovies.hasValidApiKey() || PlaceholderMovies.isPlaceholderId(seriesId)
+            val tvDetail = if (usePlaceholder) {
+                PlaceholderMovies.getTVDetailResponse(seriesId)
+            } else {
+                val response = remote.getTVDetail(seriesId)
+                if (!response.isSuccessful || response.body() == null) {
+                    dao.updateSyncStatus(seriesId, "FAILED")
+                    return@withContext Result.retry()
+                }
+                response.body()!!
             }
 
-            val tvDetail = response.body()!!
             val seriesEntity = SeriesTrackingEntity(
                 id = tvDetail.id!!,
                 name = tvDetail.name ?: "",
@@ -63,9 +69,13 @@ class SeriesTrackingWorker(
             for (seasonBasic in seasons) {
                 val sNum = seasonBasic.season_number
                 if (sNum != null && sNum > 0) {
-                    val sResponse = remote.getTVSeason(seriesId, sNum)
-                    if (sResponse.isSuccessful && sResponse.body() != null) {
-                        val seasonDetail = sResponse.body()!!
+                    val seasonDetail = if (usePlaceholder) {
+                        PlaceholderMovies.getTVSeasonResponse(seriesId, sNum)
+                    } else {
+                        val sResponse = remote.getTVSeason(seriesId, sNum)
+                        if (sResponse.isSuccessful) sResponse.body() else null
+                    }
+                    if (seasonDetail != null) {
                         val seasonId = seasonDetail.id ?: (seriesId * 1000 + sNum)
                         
                         seasonEntities.add(

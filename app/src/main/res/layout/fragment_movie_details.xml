@@ -131,9 +131,94 @@
                                     android:scaleType="centerCrop" />
                             </com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTubePlayerView>
 
+                            <FrameLayout
+                                android:id="@+id/fallback_trailer_player"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:background="@color/black"
+                                android:visibility="gone">
+
+                                <ImageView
+                                    android:id="@+id/fallback_trailer_backdrop"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent"
+                                    android:scaleType="centerCrop" />
+
+                                <View
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent"
+                                    android:background="#66000000" />
+
+                                <ImageView
+                                    android:id="@+id/fallback_center_play_pause"
+                                    android:layout_width="@dimen/_48sdp"
+                                    android:layout_height="@dimen/_48sdp"
+                                    android:layout_gravity="center"
+                                    android:background="@drawable/rating_bg"
+                                    android:clickable="true"
+                                    android:contentDescription="@string/btn_play_trailer"
+                                    android:focusable="true"
+                                    android:padding="@dimen/_12sdp"
+                                    android:src="@drawable/ic_pause"
+                                    app:tint="@color/white" />
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="bottom"
+                                    android:background="#B3000000"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal"
+                                    android:paddingHorizontal="@dimen/_10sdp"
+                                    android:paddingVertical="@dimen/_6sdp">
+
+                                    <TextView
+                                        android:id="@+id/fallback_trailer_time"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:fontFamily="@font/montserrat_medium"
+                                        android:text="0:00 / 0:30"
+                                        android:textColor="@color/white"
+                                        android:textSize="@dimen/_9ssp" />
+
+                                    <SeekBar
+                                        android:id="@+id/fallback_trailer_seekbar"
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginHorizontal="@dimen/_6sdp"
+                                        android:layout_weight="1"
+                                        android:max="30"
+                                        android:progressTint="@color/app_color"
+                                        android:thumbTint="@color/app_color" />
+
+                                    <TextView
+                                        android:id="@+id/fallback_open_youtube_btn"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:background="?attr/selectableItemBackground"
+                                        android:clickable="true"
+                                        android:focusable="true"
+                                        android:fontFamily="@font/montserrat_semibold"
+                                        android:paddingHorizontal="@dimen/_6sdp"
+                                        android:paddingVertical="@dimen/_4sdp"
+                                        android:text="YouTube ↗"
+                                        android:textColor="@color/white"
+                                        android:textSize="@dimen/_9ssp" />
+                                </LinearLayout>
+                            </FrameLayout>
+
+                            <ProgressBar
+                                android:id="@+id/trailer_loading_pb"
+                                android:layout_width="@dimen/_32sdp"
+                                android:layout_height="@dimen/_32sdp"
+                                android:layout_gravity="center"
+                                android:indeterminateTint="@color/app_color"
+                                android:visibility="gone" />
+
                         </com.google.android.material.card.MaterialCardView>
 
                         <View
+                            android:id="@+id/poster_bottom_gradient"
                             android:layout_width="match_parent"
                             android:layout_height="@dimen/_76sdp"
                             android:layout_alignBottom="@id/fragment_movie_details_yt_card"

@@ -92,7 +92,9 @@ class HomeFragment : BaseFragment() {
                 val layoutManger =
                     binding.fragmentHomeBannerImgRv.layoutManager as LinearLayoutManager
                 val firstVisibleItem = layoutManger.findFirstVisibleItemPosition()
-                openDetailFragment(bannerList[firstVisibleItem])
+                if (firstVisibleItem in bannerList.indices) {
+                    openDetailFragment(bannerList[firstVisibleItem])
+                }
             }
         }
     }

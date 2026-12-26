@@ -52,6 +52,10 @@
 
                 <!-- Main Settings Items -->
                 <include
+                    android:id="@+id/item_account"
+                    layout="@layout/item_setting" />
+
+                <include
                     android:id="@+id/item_troubleshoot"
                     layout="@layout/item_setting" />
 
@@ -60,23 +64,7 @@
                     layout="@layout/item_setting" />
 
                 <include
-                    android:id="@+id/item_app_suggestion"
-                    layout="@layout/item_setting" />
-
-                <include
                     android:id="@+id/item_about_me"
-                    layout="@layout/item_setting" />
-
-                <include
-                    android:id="@+id/item_donation"
-                    layout="@layout/item_setting" />
-
-                <include
-                    android:id="@+id/item_source_code"
-                    layout="@layout/item_setting" />
-
-                <include
-                    android:id="@+id/item_backup"
                     layout="@layout/item_setting" />
 
                 <TextView

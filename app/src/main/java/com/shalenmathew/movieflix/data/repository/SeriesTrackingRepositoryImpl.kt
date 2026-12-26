@@ -7,6 +7,7 @@ import androidx.work.WorkManager
 import com.shalenmathew.movieflix.R
 import com.shalenmathew.movieflix.core.background.SeriesTrackingWorker
 import com.shalenmathew.movieflix.core.utils.NetworkResults
+import com.shalenmathew.movieflix.core.utils.PlaceholderMovies
 import com.shalenmathew.movieflix.data.local_storage.SeriesTrackingDao
 import com.shalenmathew.movieflix.data.local_storage.TrackedSeriesWithProgress
 import com.shalenmathew.movieflix.data.local_storage.entity.EpisodeTrackingEntity
@@ -41,9 +42,14 @@ class SeriesTrackingRepositoryImpl @Inject constructor(
     override suspend fun trackSeries(seriesId: Int): Flow<NetworkResults<Unit>> = flow {
         emit(NetworkResults.Loading())
         try {
-            val tvDetailResponse = remoteDataSource.getTVDetail(seriesId)
-            if (tvDetailResponse.isSuccessful && tvDetailResponse.body() != null) {
-                val tvDetail = tvDetailResponse.body()!!
+            val tvDetail = if (!PlaceholderMovies.hasValidApiKey() || PlaceholderMovies.isPlaceholderId(seriesId)) {
+                PlaceholderMovies.getTVDetailResponse(seriesId)
+            } else {
+                val tvDetailResponse = remoteDataSource.getTVDetail(seriesId)
+                if (tvDetailResponse.isSuccessful) tvDetailResponse.body() else null
+            }
+
+            if (tvDetail != null) {
                 
                 val seriesEntity = SeriesTrackingEntity(
                     id = tvDetail.id!!,
@@ -169,6 +175,10 @@ class SeriesTrackingRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getTVImages(seriesId: Int): NetworkResults<List<String>> {
+        if (!PlaceholderMovies.hasValidApiKey() || PlaceholderMovies.isPlaceholderId(seriesId)) {
+            val paths = PlaceholderMovies.getImages(seriesId).backdrops?.mapNotNull { it.filePath } ?: emptyList()
+            return NetworkResults.Success(paths)
+        }
         return try {
             // Fetch series info to get original language
             val series = seriesTrackingDao.getSeriesById(seriesId)

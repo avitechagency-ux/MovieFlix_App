@@ -61,31 +61,15 @@
                 android:paddingBottom="@dimen/_100sdp">
 
                 <include
-                    android:id="@+id/item_portfolio"
+                    android:id="@+id/item_website"
                     layout="@layout/item_setting" />
 
                 <include
-                    android:id="@+id/item_github"
+                    android:id="@+id/item_tiktok"
                     layout="@layout/item_setting" />
 
                 <include
-                    android:id="@+id/item_twitter"
-                    layout="@layout/item_setting" />
-
-                <include
-                    android:id="@+id/item_discord"
-                    layout="@layout/item_setting" />
-
-                <include
-                    android:id="@+id/item_linkedin"
-                    layout="@layout/item_setting" />
-
-                <include
-                    android:id="@+id/item_youtube"
-                    layout="@layout/item_setting" />
-
-                <include
-                    android:id="@+id/item_linktree"
+                    android:id="@+id/item_whatsapp"
                     layout="@layout/item_setting" />
 
             </LinearLayout>

@@ -3,6 +3,7 @@ package com.shalenmathew.movieflix.data.repository
 import android.app.Application
 import com.shalenmathew.movieflix.R
 import com.shalenmathew.movieflix.core.utils.NetworkResults
+import com.shalenmathew.movieflix.core.utils.PlaceholderMovies
 import com.shalenmathew.movieflix.core.utils.isNetworkAvailable
 import com.shalenmathew.movieflix.data.remote.RemoteDataSource
 import com.shalenmathew.movieflix.domain.model.MovieList
@@ -18,10 +19,22 @@ class SearchMovieMovieRepositoryImpl(
     override fun searchMovie(query: String): Flow<NetworkResults<MovieList>> = flow{
         emit(NetworkResults.Loading())
 
+        if (!PlaceholderMovies.hasValidApiKey()) {
+            emit(NetworkResults.Success(PlaceholderMovies.searchMovies(query)))
+            return@flow
+        }
+
         try {
             if (isNetworkAvailable(appContext)){
                 val response = remoteDataSource.getSearchResult(query)
-            emit(NetworkResults.Success(response.body()?.toMovieList()))
+                val result = response.body()?.toMovieList()
+                if (result != null) {
+                    emit(NetworkResults.Success(result))
+                } else {
+                    emit(NetworkResults.Success(PlaceholderMovies.searchMovies(query)))
+                }
+            } else {
+                emit(NetworkResults.Success(PlaceholderMovies.searchMovies(query)))
             }
         }catch (e:Exception){
 
@@ -42,24 +55,36 @@ class SearchMovieMovieRepositoryImpl(
 
     override fun trendingMovies(): Flow<NetworkResults<MovieList>> = flow{
 
-try {
-   if(isNetworkAvailable(appContext)){
-       emit(NetworkResults.Loading())
-       val response = remoteDataSource.getTrendingMovies()
-       emit(NetworkResults.Success(response.body()?.toMovieList()))
-   }
-}catch (e:Exception){
-    when(e){
-
-        is IOException->{
-            emit(NetworkResults.Error(appContext.getString(R.string.msg_check_internet)))
+        if (!PlaceholderMovies.hasValidApiKey()) {
+            emit(NetworkResults.Success(PlaceholderMovies.getTrendingMovieList()))
+            return@flow
         }
 
-        else->{
-            emit(NetworkResults.Error(e.message ?: appContext.getString(R.string.msg_something_went_wrong)))
+        try {
+            if(isNetworkAvailable(appContext)){
+                emit(NetworkResults.Loading())
+                val response = remoteDataSource.getTrendingMovies()
+                val result = response.body()?.toMovieList()
+                if (result != null && result.results.isNotEmpty()) {
+                    emit(NetworkResults.Success(result))
+                } else {
+                    emit(NetworkResults.Success(PlaceholderMovies.getTrendingMovieList()))
+                }
+            } else {
+                emit(NetworkResults.Success(PlaceholderMovies.getTrendingMovieList()))
+            }
+        }catch (e:Exception){
+            when(e){
+
+                is IOException->{
+                    emit(NetworkResults.Error(appContext.getString(R.string.msg_check_internet)))
+                }
+
+                else->{
+                    emit(NetworkResults.Error(e.message ?: appContext.getString(R.string.msg_something_went_wrong)))
+                }
+            }
         }
-    }
-}
 
     }
 

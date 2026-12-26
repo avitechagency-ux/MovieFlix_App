@@ -190,7 +190,12 @@ fun shareMediaCard(fragment: Fragment, movie: MovieResult, posterPicker: MediaSh
             // 1. Fetch Hero Image
             val imagePath = movie.posterPath ?: movie.backdropPath
             val isLocal = imagePath != null && (imagePath.startsWith("content://") || imagePath.count { it == '/' } > 1)
-            val fullPath = if (isLocal) imagePath else Constants.TMDB_IMAGE_BASE_URL_W780.plus(imagePath)
+            val rawPath = if (isLocal || PlaceholderMovies.isPlaceholderPath(imagePath)) {
+                imagePath
+            } else {
+                Constants.TMDB_IMAGE_BASE_URL_W780.plus(imagePath)
+            }
+            val fullPath = resolveImageModel(ctx, rawPath)
 
             val heroBitmap = try {
                 Glide.with(fragment)
@@ -209,46 +214,54 @@ fun shareMediaCard(fragment: Fragment, movie: MovieResult, posterPicker: MediaSh
             var characterName: String? = null
 
             if (movieId != -1) {
-                try {
-                    val entryPoint = EntryPointAccessors.fromApplication(
-                        ctx.applicationContext,
-                        MediaShareEntryPoint::class.java
-                    )
-                    val apiClient = entryPoint.getApiClient()
+                if (!PlaceholderMovies.hasValidApiKey() || PlaceholderMovies.isPlaceholderId(movieId)) {
+                    clientProvider = PlaceholderMovies.getWatchProviders(movieId).results?.IN?.flatrate?.firstOrNull()?.providerName
+                    directorName = PlaceholderMovies.getCrew(movieId).firstOrNull()?.name
+                    val lead = PlaceholderMovies.getCast(movieId).firstOrNull()
+                    castName = lead?.name
+                    characterName = lead?.character
+                } else {
+                    try {
+                        val entryPoint = EntryPointAccessors.fromApplication(
+                            ctx.applicationContext,
+                            MediaShareEntryPoint::class.java
+                        )
+                        val apiClient = entryPoint.getApiClient()
 
-                    // Watch Provider
-                    val providerResponse = if (isTv) {
-                        apiClient.getTVWatchProvidersApiCall(movieId)
-                    } else {
-                        apiClient.getMovieWatchProvidersApiCall(movieId)
-                    }
-                    if (providerResponse.isSuccessful) {
-                        val results = providerResponse.body()?.results
-                        val provider = results?.IN?.flatrate?.firstOrNull()
-                            ?: results?.IN?.buy?.firstOrNull()
-                            ?: results?.IN?.rent?.firstOrNull()
-                        clientProvider = provider?.providerName
-                    }
+                        // Watch Provider
+                        val providerResponse = if (isTv) {
+                            apiClient.getTVWatchProvidersApiCall(movieId)
+                        } else {
+                            apiClient.getMovieWatchProvidersApiCall(movieId)
+                        }
+                        if (providerResponse.isSuccessful) {
+                            val results = providerResponse.body()?.results
+                            val provider = results?.IN?.flatrate?.firstOrNull()
+                                ?: results?.IN?.buy?.firstOrNull()
+                                ?: results?.IN?.rent?.firstOrNull()
+                            clientProvider = provider?.providerName
+                        }
 
-                    // Credits / Director
-                    val castResponse = if (isTv) {
-                        apiClient.fetchTVCastApiCall(movieId)
-                    } else {
-                        apiClient.fetchMovieCastApiCall(movieId)
+                        // Credits / Director
+                        val castResponse = if (isTv) {
+                            apiClient.fetchTVCastApiCall(movieId)
+                        } else {
+                            apiClient.fetchMovieCastApiCall(movieId)
+                        }
+                        if (castResponse.isSuccessful) {
+                            val castBody = castResponse.body()
+                            val crewList = castBody?.crew ?: emptyList()
+                            val director = crewList.firstOrNull { it.job.equals("Director", ignoreCase = true) }
+                                ?: crewList.firstOrNull { it.department.equals("Directing", ignoreCase = true) }
+                                ?: crewList.firstOrNull { it.job.equals("Executive Producer", ignoreCase = true) }
+                            directorName = director?.name
+                            val leadCast = castBody?.cast?.firstOrNull()
+                            castName = leadCast?.name
+                            characterName = leadCast?.character
+                        }
+                    } catch (e: Exception) {
+                        e.printStackTrace()
                     }
-                    if (castResponse.isSuccessful) {
-                        val castBody = castResponse.body()
-                        val crewList = castBody?.crew ?: emptyList()
-                        val director = crewList.firstOrNull { it.job.equals("Director", ignoreCase = true) }
-                            ?: crewList.firstOrNull { it.department.equals("Directing", ignoreCase = true) }
-                            ?: crewList.firstOrNull { it.job.equals("Executive Producer", ignoreCase = true) }
-                        directorName = director?.name
-                        val leadCast = castBody?.cast?.firstOrNull()
-                        castName = leadCast?.name
-                        characterName = leadCast?.character
-                    }
-                } catch (e: Exception) {
-                    e.printStackTrace()
                 }
             }
 

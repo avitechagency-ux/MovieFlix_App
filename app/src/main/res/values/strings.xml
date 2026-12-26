@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">MovieFlix</string>
+    <string name="app_name">Buddu Films</string>
     <!-- TODO: Remove or change this placeholder text -->
     <string name="hello_blank_fragment">Hello blank fragment</string>
     <string name="app_terms">By proceeding you confirm that you are above 18 years of age and agree to the Privacy Policy and Terms of Use</string>
@@ -59,12 +59,37 @@
     <string name="about_me">About me</string>
     <string name="donation">Your donations helps to keep the app free for other users</string>
     <string name="source_code">Source Code</string>
+    <string name="account">Account</string>
+    <string name="account_guest_name">Ngobya Willy</string>
+    <string name="account_guest_subtitle">Tap Edit Profile to personalize your account</string>
+    <string name="account_local_badge">Local Profile</string>
+    <string name="account_edit_profile">Edit Profile</string>
+    <string name="account_display_name">Display Name</string>
+    <string name="account_email_or_handle">Email or Handle</string>
+    <string name="account_favorite_genre">Favorite Genre</string>
+    <string name="account_save">Save</string>
+    <string name="account_library_stats">Your Library</string>
+    <string name="account_watchlist_label">Watchlist</string>
+    <string name="account_favorites_label">Favorites</string>
+    <string name="account_tracked_label">Tracked</string>
+    <string name="account_lists_label">Lists</string>
+    <string name="account_streaming_region">Preferred Region</string>
+    <string name="account_reset_profile">Reset Profile</string>
+    <string name="account_reset_confirm_title">Reset Profile?</string>
+    <string name="account_reset_confirm_msg">This will reset your saved profile name, email, and favorite genre back to defaults. Your watchlist, favorites, and lists will remain safe.</string>
+    <string name="account_profile_updated">Profile updated</string>
+    <string name="account_profile_reset">Profile reset</string>
+    <string name="back_content_desc">Back</string>
 
     <!-- More Apps -->
     <string name="quotes_app_title">Quotes.app</string>
     <string name="quotes_app_description">A minimalistic open-source add-free quotes app with Tinder-like swipeable cards, delivering positivity and gratitude in your life.</string>
 
     <!-- About Me -->
+    <string name="website">Website</string>
+    <string name="tiktok">TikTok</string>
+    <string name="whatsapp">WhatsApp</string>
+    <string name="link_not_configured">%1$s link is not set yet</string>
     <string name="portfolio">Portfolio</string>
     <string name="github">Github</string>
     <string name="twitter">Twitter</string>
@@ -115,7 +140,7 @@
     <string name="watch_list">Watchlist</string>
     <string name="coming_soon">Coming Soon</string>
     <string name="no_custom_lists_yet">No custom lists yet.</string>
-    <string name="made_by_shalen_mathew">Made by ❤️ by Shalen Mathew</string>
+    <string name="made_by_shalen_mathew">Made by Ngobya Willy</string>
     <string name="create_new_list">Create New List</string>
     <string name="list_name">List Name</string>
     <string name="description_optional">Description (Optional)</string>
@@ -145,7 +170,7 @@
     <string name="new_collection">New Collection</string>
     <string name="items_count">%1$d Items</string>
     <string name="save_to_custom_list">Save to one of your custom lists</string>
-    <string name="created_on_movieflix">MovieFlix</string>
+    <string name="created_on_movieflix">Buddu Films</string>
     <string name="template_classic_dark" translatable="false">Classic Dark</string>
     <string name="template_minimal_poster" translatable="false">Minimal Poster</string>
     <string name="label_client" translatable="false">CLIENT</string>
